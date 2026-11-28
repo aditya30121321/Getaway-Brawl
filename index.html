@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Hollow Descent</title>
+<link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#14110f;--panel:#1d1814;--line:#3a3027;--ink:#d9cfbd;--dim:#8a7e6b;--amber:#d8a24a;--red:#c0503f;--green:#86a65a;--blue:#6aa0b8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:20px/1.2 'VT323',monospace;overflow:hidden;touch-action:none}
+#app{display:grid;height:100vh;height:100dvh;max-width:1200px;margin:0 auto;padding:8px;gap:8px;grid-template-columns:290px 1fr;grid-template-rows:auto 1fr;grid-template-areas:"h h" "s m"}
+header{grid-area:h;display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid var(--line);padding:2px 4px 8px}
+h1{margin:0;font-size:30px;letter-spacing:3px;font-weight:400;color:var(--amber)}
+.hud{display:flex;gap:16px;align-items:center;color:var(--dim)}.hud b{color:var(--ink);font-weight:400}
+#side{grid-area:s;overflow-x:hidden;display:flex;flex-direction:column;gap:8px;overflow-y:auto;min-height:0}
+main{grid-area:m;display:flex;flex-direction:column;gap:8px;min-height:0}
+.pn{background:var(--panel);border:2px solid var(--line);padding:8px}
+.pn h2{margin:0 0 6px;font-size:20px;font-weight:400;color:var(--dim);border-bottom:1px solid var(--line);padding-bottom:3px}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:8px;white-space:nowrap}.row>span:first-child{flex:none}.row>span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;text-align:right}
+.bar{height:12px;background:#0d0b09;border:1px solid var(--line);margin:3px 0 8px}.bar i{display:block;height:100%;background:var(--green);transition:width .2s}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px}.grid2 div{display:flex;justify-content:space-between}
+.dim{color:var(--dim)}
+#stage{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;background:#0b0907;border:2px solid var(--line)}
+canvas{image-rendering:pixelated;display:block}
+#logbox{height:130px;padding:6px 8px;display:flex;flex-direction:column}
+#log{flex:1;overflow-y:auto;font-size:19px}
+.btn{background:#2a231c;color:var(--ink);border:2px solid var(--line);padding:6px 14px;font:inherit;cursor:pointer;min-width:200px}
+.btn:hover:not(:disabled){border-color:var(--amber);color:var(--amber)}.btn:disabled{opacity:.4;cursor:default}
+.btn.sm{min-width:0;padding:2px 10px}
+.ov{position:absolute;inset:0;background:rgba(14,11,9,.97);display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:10px;padding:14px;overflow:auto;z-index:5;text-align:center}
+.hide{display:none!important}
+.ov h2{margin:0;font-size:36px;font-weight:400;color:var(--amber);letter-spacing:2px}
+.big{font-size:60px;line-height:.9;letter-spacing:6px;color:var(--amber);margin-bottom:10px}
+.spgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:min(560px,100%)}
+.card{display:flex;gap:10px;align-items:center;text-align:left;border:2px solid var(--line);padding:6px 10px;cursor:pointer;background:var(--panel)}
+.card.on{border-color:var(--amber)}.card.lock{opacity:.45;cursor:default}
+.gl{font-size:34px;width:40px;flex:none;line-height:1;text-align:center}.card>div{min-width:0}
+#lo-info{width:min(560px,100%);min-height:70px;border:2px solid var(--line);padding:8px;text-align:left;background:var(--panel)}
+.up{display:flex;justify-content:space-between;align-items:center;gap:10px;border:2px solid var(--line);padding:6px 10px;width:min(560px,100%);text-align:left;background:var(--panel)}
+.up .btn{min-width:90px}
+.slot{display:grid;grid-template-columns:16px 28px minmax(0,1fr) auto;column-gap:6px;row-gap:0;align-items:center;line-height:1.15;border:2px solid var(--line);padding:3px 6px;margin-bottom:4px;cursor:pointer}
+.slot.rdy{border-color:#6b5a3a}.slot.sel{border-color:var(--amber);background:#2a231c}.slot.no{opacity:.6}
+.slot>span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.slot>span:nth-child(2){text-align:center}.slot .c{text-align:right}.slot .p{grid-column:3/-1;font-size:14px;letter-spacing:2px;line-height:1}
+#tt{position:fixed;z-index:50;pointer-events:none;background:#0f0c0a;border:2px solid var(--amber);padding:6px 9px;max-width:260px;font-size:18px}
+#tbar{position:absolute;top:6px;left:6px;right:6px;border:2px solid var(--amber);background:rgba(14,11,9,.92);padding:4px 8px;display:flex;justify-content:space-between;align-items:center;gap:8px;z-index:4}
+#pad{display:none;grid-template-columns:repeat(3,1fr);gap:6px}
+#pad div{background:#2a231c;border:2px solid var(--line);padding:10px 0;text-align:center;font-size:24px;user-select:none;cursor:pointer}
+@media(max-width:767px){
+#app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"h" "m" "s"}header,main,#side{min-width:0}.gw{display:none}.hud{gap:6px;white-space:nowrap;font-size:16px}.hud .btn{min-width:0}h1{font-size:17px!important;letter-spacing:1px;white-space:nowrap}header{gap:6px}.ov h2{font-size:28px}.big{font-size:44px}.spgrid{grid-template-columns:1fr}
+#side{max-height:36vh}#pad{display:grid}#logbox{height:90px}h1{font-size:24px}
+}
+summary{cursor:pointer;color:var(--dim)}#hint:empty{display:none}
+.lg{display:grid;grid-template-columns:1fr 1fr;gap:3px 6px;font-size:16px;margin-top:6px}.lg span{white-space:nowrap;line-height:1.3;min-width:0;overflow:hidden;text-overflow:ellipsis}.lg span.note{white-space:normal;grid-column:1/-1;font-size:15px}
+body,button{font-family:VT323,"DejaVu Sans Mono",Menlo,Consolas,"Courier New",monospace,"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji"}
+
+.ov h3{margin:6px 0 0;font-size:22px;font-weight:400;color:var(--dim);letter-spacing:2px}
+.how{width:min(580px,100%);text-align:left;display:flex;flex-direction:column;gap:10px}
+.how section{background:var(--panel);border:2px solid var(--line);padding:8px 12px}
+.how h3{margin:0 0 4px;color:var(--amber);font-size:23px;letter-spacing:1px}
+.how ul{margin:0;padding-left:20px;font-size:20px;line-height:1.35}.how li{margin:3px 0}.how b{color:var(--amber);font-weight:400}
+.card.sel{outline:2px solid var(--ink);outline-offset:1px}
+#lo-info{width:min(560px,100%);min-height:210px;border:2px solid var(--line);padding:10px 12px;text-align:left;background:var(--panel);color:var(--ink)}
+#lo-info .lh{display:flex;gap:10px;align-items:center;font-size:24px;margin-bottom:6px}
+#lo-info .ld{font-size:19px;line-height:1.25;margin-bottom:6px}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:2px 14px;font-size:18px;margin:6px 0}.facts span{color:var(--dim)}.facts b{font-weight:400;text-align:left}
+#lo-info .sm{font-size:16px}.why{color:var(--amber);font-size:18px;margin-top:6px;min-height:22px}
+.rb{width:min(560px,100%);text-align:left;background:var(--panel);border:2px solid var(--line);padding:10px 12px}
+.rb .ld{font-size:20px;line-height:1.3;margin-top:6px}
+#lo-body{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:12px;width:min(900px,100%);align-items:start}
+#lo-body .spgrid{width:100%}#lo-side{display:flex;flex-direction:column;gap:8px;position:sticky;top:0}#lo-side #lo-info{width:100%;min-height:0}#lo-side .btn{width:100%}
+@media(max-width:767px){#lo-body{grid-template-columns:minmax(0,1fr)}#lo-side{order:-1;position:static}}
+
+.how .save{border:2px solid var(--amber);background:#2a231c;padding:8px 12px;font-size:19px;line-height:1.3;text-align:left}
+
+.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:min(420px,100%)}.mgrid .btn{min-width:0;width:100%}.mgrid .wide{grid-column:1/-1}
+#sk-body{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:12px;width:min(900px,100%);align-items:start}
+#sk-body .spgrid{width:100%}#sk-side{display:flex;flex-direction:column;gap:8px;position:sticky;top:0}#sk-side .btn{width:100%}
+#sk-info{width:100%;border:2px solid var(--line);padding:10px 12px;text-align:left;background:var(--panel)}
+#sk-info .lh{display:flex;gap:10px;align-items:center;font-size:24px;margin-bottom:6px}#sk-info .ld{font-size:19px;line-height:1.25;margin-bottom:6px}
+@media(max-width:767px){#sk-body{grid-template-columns:minmax(0,1fr)}#sk-side{order:-1;position:static}}
+.bn{cursor:help;margin-right:4px;font-size:20px}
+</style>
+</head>
+<body>
+<div id="app">
+<header><h1>HOLLOW DESCENT</h1>
+ <div class="hud"><span>Floor <b id="fl">1</b></span><span>Bank <b id="gd" style="color:var(--amber)">0</b><span class="gw"> gold</span></span><button class="btn sm" id="b-menu">Menu</button></div></header>
+
+<aside id="side">
+ <div class="pn"><h2>Hero</h2>
+  <div class="row"><span>HP</span><span id="hp-t"></span></div><div class="bar"><i id="hp-b"></i></div>
+  <div class="grid2"><div><span>Level</span><b id="lv"></b></div><div><span>XP</span><b id="xp"></b></div><div><span>ATK</span><b id="atk" style="color:var(--red)"></b></div><div><span>DEF</span><b id="def" style="color:var(--blue)"></b></div></div>
+  <div style="margin-top:8px;font-size:18px">
+   <div class="row"><span class="dim">Weapon</span><span id="eq-w"></span></div>
+   <div class="row"><span class="dim">Armor</span><span id="eq-a"></span></div>
+   <div class="row" id="pot-row" style="cursor:pointer"><span class="dim">Potions [H]</span><span id="pots" style="color:var(--green)"></span></div>
+   <div class="row" id="guard-row" style="cursor:pointer"><span class="dim">Guard [G]</span><span>brace</span></div>
+   <div id="boons" style="font-size:17px;margin-top:4px"></div>
+  </div></div>
+ <div class="pn"><h2>Spells</h2><div id="slots"></div></div>
+ <details class="pn" open><summary>Legend</summary><div class="lg"><span id="lg-you">🧙 You</span><span>👺 Goblin</span><span>🦇 Bat</span><span>🏹 Archer</span><span>👹 Brute Orc</span><span>🗿 Stone Golem</span><span>👻 Wraith</span><span>🐉 Boss</span><span>🧪 Potion</span><span>🗡️ Weapon</span><span>🛡️ Armor</span><span>💰 Gold</span><span>🪜 Stairs</span><span>⚠️ Spike trap</span><span>❗ Heavy blow</span><span>💀 Corpse</span><span class="note dim">Glowing spell emoji = spell shard. Gold-ringed enemy = Elite.</span></div></details>
+ <div class="pn dim" id="hint" style="font-size:17px"></div>
+ <div id="pad"><div></div><div id="p-u">^</div><div></div><div id="p-l">&lt;</div><div id="p-w">.</div><div id="p-r">&gt;</div><div></div><div id="p-d">v</div><div></div></div>
+</aside>
+
+<main>
+ <div id="stage">
+  <canvas id="cv"></canvas>
+  <div id="tbar" class="hide"><span id="tname"></span><button class="btn sm" id="b-cancel">Cancel</button></div>
+
+  <div id="ov-menu" class="ov">
+   <div class="big">HOLLOW<br>DESCENT</div>
+   <div class="dim" id="m-stats"></div>
+   <div class="mgrid">
+    <button class="btn wide" id="b-cont">Continue</button>
+    <button class="btn wide" id="b-new">New Descent</button>
+    <button class="btn" id="b-lo">Spell Loadout</button>
+    <button class="btn" id="b-fg">The Forge</button>
+    <button class="btn" id="b-sk">Skins</button>
+    <button class="btn" id="b-rb">Rebirth</button>
+    <button class="btn wide" id="b-how">How to Play</button>
+   </div>
+  </div>
+
+  <div id="ov-lo" class="ov hide">
+   <h2>Spell Loadout</h2><div class="dim" style="max-width:540px">Buy spells with banked gold once you reach their floor. <span id="lo-count"></span></div><div id="lo-lock" class="hide" style="color:var(--red)">Locked: finish or abandon your current descent to change your equipped spells.</div>
+   <div id="lo-body"><div class="spgrid" id="lo-grid"></div><div id="lo-side"><div id="lo-info"></div><button class="btn" id="lo-act"></button></div></div>
+   <button class="btn" data-back>Back</button>
+  </div>
+
+  <div id="ov-fg" class="ov hide">
+   <h2>The Forge</h2><div>Bank: <b id="fg-bank" style="color:var(--amber);font-weight:400"></b> gold</div>
+   <div class="dim" style="max-width:520px">Every coin you pick up is banked right away. Spend it here on permanent upgrades that carry into every future descent. Spells are bought on the Spell Loadout screen.</div>
+   <div id="fg-list" style="display:flex;flex-direction:column;gap:6px;width:100%;align-items:center"></div>
+   <button class="btn" data-back>Back</button>
+  </div>
+
+  <div id="ov-how" class="ov hide">
+   <h2>How to Play</h2>
+   <div class="how">
+    <section><h3>Goal</h3><ul>
+     <li>Go as deep as you can. Find the 🪜 <b>stairs</b> on every floor.</li>
+     <li>You only see what your lantern lights. The map remembers where you have been.</li></ul></section>
+    <section><h3>Controls</h3><ul>
+     <li><b>Move:</b> arrow keys or WASD (on a phone, the arrow pad).</li>
+     <li><b>Attack:</b> walk into an enemy.</li>
+     <li><b>Spells:</b> number keys. <b>Potion:</b> H. <b>Guard:</b> G. <b>Wait:</b> Space.</li></ul></section>
+    <section><h3>Danger</h3><ul>
+     <li>Enemies <b>sleep</b> until you are within 5 tiles or hurt them.</li>
+     <li>🦇 Bats move twice per turn. 🏹 Archers shoot along rows and columns within 5 tiles, so break line of sight.</li>
+     <li>⚠️ Spike traps stay hidden until you are 2 tiles away.</li>
+     <li>Dawdle too long and wanderers hunt you for no reward.</li></ul></section>
+    <section><h3>Tactics</h3><ul>
+     <li>❗ A heavy enemy (Brute Orc, bosses) <b>winds up</b> for one turn, then hits for 1.8x. <b>Step away</b> to dodge it, or <b>Guard</b>.</li>
+     <li><b>Guard</b> skips your turn. Damage this turn is halved and melee attackers take a counter-hit.</li>
+     <li>Every level-up lets you pick <b>1 of 3 boons</b> that last the descent. Build around them.</li>
+     <li>Fight in corridors so only one enemy can reach you. Open rooms get you surrounded.</li></ul></section>
+    <section><h3>Loot and healing</h3><ul>
+     <li>Gear is equipped if it beats what you wear. Worse gear is sold.</li>
+     <li>Gold is banked instantly. The descent bounty is paid only if you cleared at least half the floor.</li>
+     <li>Resting does not heal. Walking slowly regenerates HP. You carry 3 potions.</li>
+     <li>Chain kills within 3 turns for bonus gold.</li></ul></section>
+    <section><h3>Spells</h3><ul>
+     <li>You start with none. Reach a spell's floor, then buy it in <b>Menu &gt; Spell Loadout</b>.</li>
+     <li>Glowing shards drop for your equipped spells. Collect 3 to 5 for one charge. Max 3 charges, extra shards sell for gold.</li></ul></section>
+    <section><h3>Rebirth</h3><ul>
+     <li>From floor 10 you can be <b>reborn</b>: reset your bank, upgrades and spells for <b>echoes</b> and a permanent bonus.</li>
+     <li>Echoes buy perks that survive every rebirth. Rebirths also unlock <b>skins</b>.</li></ul></section>
+    <div class="save"><b>Saving:</b> your progress is saved only in this browser, on the device you play on. It does not sync to other devices, and clearing your browser data erases it. Your run saves every turn, so you can close the tab and press Continue later.</div>
+   </div>
+   <button class="btn" data-back>Back</button>
+  </div>
+
+  <div id="ov-skin" class="ov hide">
+   <h2>Skins</h2><div class="dim" style="max-width:540px">Cosmetic only. Unlock skins by rebirthing, or buy them with gold and echoes. <span id="sk-count"></span></div>
+   <div id="sk-body"><div class="spgrid" id="sk-grid"></div><div id="sk-side"><div id="sk-info"></div><button class="btn" id="sk-act"></button></div></div>
+   <button class="btn" data-back>Back</button>
+  </div>
+
+  <div id="ov-boon" class="ov hide">
+   <h2>Level Up!</h2><div class="dim" id="boon-sub"></div>
+   <div id="boon-list" style="display:flex;flex-direction:column;gap:8px;width:100%;align-items:center"></div>
+  </div>
+
+  <div id="ov-rb" class="ov hide">
+   <h2>Rebirth</h2>
+   <div class="rb" id="rb-sum"></div>
+   <button class="btn" id="b-rebirth">Be Reborn</button>
+   <h3>Echo Perks <span id="rb-ech"></span></h3>
+   <div id="rb-list" style="display:flex;flex-direction:column;gap:6px;width:100%;align-items:center"></div>
+   <button class="btn" data-back>Back</button>
+  </div>
+
+  <div id="ov-over" class="ov hide">
+   <h2 style="color:var(--red)">You fell</h2>
+   <div id="o-stats"></div><div class="dim" id="o-best"></div>
+   <div class="mgrid">
+    <button class="btn wide" id="b-again">Descend Again</button>
+    <button class="btn" id="b-lo2">Spell Loadout</button>
+    <button class="btn" id="b-fg2">The Forge</button>
+    <button class="btn" id="b-sk2">Skins</button>
+    <button class="btn" id="b-rb2">Rebirth</button>
+   </div>
+  </div>
+ </div>
+ <div class="pn" id="logbox"><div class="dim" style="font-size:15px;border-bottom:1px solid var(--line);margin-bottom:3px">LOG</div><div id="log"></div></div>
+</main>
+</div>
+<div id="tt" class="hide"></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const cv=$('cv'),ctx=cv.getContext('2d');
+const COLS=40,ROWS=30,T=40,VW=15,VH=11,MAXC=3;let VR=7;
+cv.width=VW*T;cv.height=VH*T;
+const rnd=n=>Math.floor(Math.random()*n);
+const dist=(a,b)=>Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y));
+const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const ld=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
+
+// ---------- spells (bought with gold after reaching their floor) ----------
+const SP={
+ frost:{name:'Frost Nova',g:'🧊',col:'#6fb3d0',unlock:3,price:150,need:3,mode:'aoe',range:6,freeze:3,pow:l=>6+l*2,desc:l=>`Freeze a 3x3 area within 6 tiles for 3 turns (bosses 2) and deal ${6+l*2} damage.`},
+ meteor:{name:'Meteor',g:'☄️',col:'#e0703a',unlock:4,price:250,need:3,mode:'aoe',range:6,pow:l=>12+l*4,desc:l=>`Call a meteor down on a 3x3 area within 6 tiles. ${12+l*4} damage to everything inside.`},
+ chain:{name:'Chain Lightning',g:'\u26A1\uFE0F',col:'#e6d25a',unlock:5,price:350,need:4,mode:'single',range:7,pow:l=>10+l*3,desc:l=>`Strike one visible enemy within 7 tiles for ${10+l*3}, then arc to up to 3 more within 3 tiles of each other, losing 25% per jump.`},
+ venom:{name:'Venom Cloud',g:'🐍',col:'#7fbf3a',unlock:6,price:450,need:4,mode:'aoe',range:6,pow:l=>3+l,desc:l=>`Poison a 3x3 area within 6 tiles. Each enemy takes ${3+l} damage per turn for 4 turns (bosses take half).`},
+ mend:{name:'Mend',g:'💚',col:'#7fbf6a',unlock:6,price:400,need:4,mode:'self',pow:l=>10+l*4,desc:l=>`Instantly restore ${10+l*4} HP.`},
+ blink:{name:'Void Blink',g:'🌀',col:'#9a7fd0',unlock:7,price:500,need:3,mode:'blink',range:7,pow:l=>8+l*3,desc:l=>`Teleport to a tile you have already seen within 7 tiles. Enemies in the 3x3 around where you land take ${8+l*3} damage.`},
+ whirl:{name:'Whirlwind',g:'🌪️',col:'#cfcfcf',unlock:8,price:650,need:4,mode:'self',pow:l=>10+l*3,desc:l=>`Hit every adjacent enemy, diagonals included, for ${10+l*3}.`},
+ drain:{name:'Soul Drain',g:'🩸',col:'#b0405a',unlock:9,price:800,need:4,mode:'single',range:6,pow:l=>8+l*3,desc:l=>`Hit one visible enemy within 6 tiles for ${8+l*3} and heal yourself for half of it.`},
+ stop:{name:'Time Stop',g:'⏳',col:'#4fd0b0',unlock:10,price:1000,need:5,mode:'self',pow:()=>5,desc:()=>`Freeze every enemy within 8 tiles for 5 turns (bosses 3).`},
+ ward:{name:'Ward',g:'🔮',col:'#7a8fe0',unlock:12,price:1300,need:5,mode:'self',pow:l=>8+l*3,desc:l=>`Gain a shield that absorbs the next ${8+l*3} damage. Does not stack.`},
+ quake:{name:'Earthquake',g:'🌋',col:'#a07a4a',unlock:14,price:1800,need:5,mode:'self',pow:l=>6+l*2,desc:l=>`Every enemy within 5 tiles takes ${6+l*2} damage and loses a turn.`},
+ smite:{name:'Smite',g:'\u2600\ufe0f',col:'#f2d36a',unlock:8,price:600,need:4,mode:'single',range:6,pow:l=>16+l*5,desc:l=>`Strike one visible enemy within 6 tiles for ${16+l*5} damage.`},
+ haste:{name:'Haste',g:'💨',col:'#7fd0e0',unlock:9,price:700,need:4,mode:'self',pow:()=>6,desc:()=>`For your next 6 actions, enemies act only on every second action.`},
+ gravity:{name:'Gravity Well',g:'\U0001F573\ufe0f',col:'#7a6ad8',unlock:11,price:900,need:4,mode:'aoe',range:6,pow:l=>4+l,desc:l=>`Pull every enemy within 3 tiles of the target up to 2 tiles toward it and deal ${4+l} damage.`},
+ execute:{name:'Execute',g:'\u2620\ufe0f',col:'#b03030',unlock:13,price:1100,need:4,mode:'single',range:6,pow:l=>6+l*2,desc:l=>`Instantly kill one visible enemy below 35% HP (bosses 20%). Otherwise deal ${6+l*2} damage.`},
+ shatter:{name:'Shatter',g:'💎',col:'#9fd8f0',unlock:15,price:1400,need:4,mode:'self',pow:l=>12+l*4,desc:l=>`Deal ${12+l*4} damage to every frozen enemy within 7 tiles, then thaw them. Pairs with Frost Nova and Time Stop.`}
+};
+const fresh=()=>Object.fromEntries(Object.keys(SP).map(k=>[k,{f:0,c:0}]));
+
+// ---------- meta (persists) ----------
+const UPS={
+ hp:{name:'Vitality',desc:'+4 starting max HP per level',base:100,max:10},
+ atk:{name:'Whetstone',desc:'+1 starting ATK per level',base:160,max:8},
+ def:{name:'Padding',desc:'+1 starting DEF per level',base:160,max:8},
+ pack:{name:'Field Pack',desc:'+1 starting potion per level',base:120,max:3},
+ satchel:{name:'Deep Satchel',desc:'+1 potion carry limit per level (base 3)',base:250,max:3},
+ gold:{name:'Prospector',desc:'+10% gold found per level',base:150,max:10},
+ xp:{name:'Scholar',desc:'+10% XP per level',base:150,max:10},
+ crit:{name:'Keen Eye',desc:'+2% crit chance per level',base:200,max:8},
+ luck:{name:'Shard Magnet',desc:'+4% shard drop chance per level',base:260,max:6},
+ lantern:{name:'Bright Lantern',desc:'+1 sight radius per level (next descent)',base:220,max:4},
+ bounty:{name:'Bounty Hunter',desc:'+20% descent bounty per level',base:200,max:5},
+ slot:{name:'Spell Slot',desc:'+1 loadout slot (3 to 4)',base:600,max:1},
+ revive:{name:'Second Chance',desc:'Once per descent, a killing blow leaves you at 40% HP (next descent)',base:1500,max:1}
+};
+let meta=Object.assign({bank:0,best:1,ups:{},owned:[],loadout:[],rebirths:0,echoes:0,perks:{},skin:'wizard',skinsOwned:[]},ld('hd-meta2')||{});
+meta.perks=Object.assign({hp:0,atk:0,gift:0,disc:0,sight:0},meta.perks);
+meta.ups=Object.assign(Object.fromEntries(Object.keys(UPS).map(k=>[k,0])),meta.ups);
+const slots=()=>3+meta.ups.slot;
+const goldMul=()=>1+.1*meta.ups.gold+.1*meta.rebirths+.3*(P&&P.boons?P.boons.scavenger||0:0),xpMul=()=>1+.1*meta.ups.xp+.1*meta.rebirths;
+const unl=d=>Math.max(1,d.unlock-meta.perks.sight),price=d=>Math.round(d.price*(1-.1*meta.perks.disc));
+const RB_MIN=10,rbGain=()=>meta.best>=RB_MIN?meta.best-8:0;
+const PERKS={
+ hp:{name:'Ancient Blood',desc:'+3 starting max HP per level',cost:1,max:5},
+ atk:{name:'Sharpened Soul',desc:'+1 starting ATK per level',cost:2,max:5},
+ gift:{name:'Inheritance',desc:'Start each rebirth with +150 gold per level',cost:1,max:5},
+ disc:{name:'Arcane Discount',desc:'-10% spell prices per level',cost:2,max:5},
+ sight:{name:'Foresight',desc:'Spells can be bought 1 floor earlier per level',cost:3,max:2}
+};
+const pcost=k=>PERKS[k].cost*(meta.perks[k]+1);
+const sl=()=>P?P.lvl+2*((P.boons&&P.boons.arcana)||0):1;
+const SKINS={
+ wizard:{name:'Wizard',g:'🧙',ring:'216,162,74'},
+ ninja:{name:'Shadow Ninja',g:'🥷',ring:'150,150,175',gold:300},
+ elf:{name:'Wood Elf',g:'🧝',ring:'127,191,106',gold:600},
+ vampire:{name:'Vampire',g:'🧛',ring:'192,80,63',rebirth:1},
+ fox:{name:'Trickster Fox',g:'🦊',ring:'224,112,58',echo:3},
+ robot:{name:'Clockwork',g:'🤖',ring:'106,160,184',gold:1000},
+ genie:{name:'Genie',g:'🧞',ring:'154,127,208',rebirth:3},
+ alien:{name:'Visitor',g:'👽',ring:'134,166,90',echo:6},
+ prince:{name:'Hollow Prince',g:'🤴',ring:'230,210,90',gold:1500,echo:5},
+ dragon:{name:'Dragonborn',g:'🐲',ring:'79,208,176',rebirth:5}
+};
+const skinOwned=k=>k==='wizard'||meta.skinsOwned.includes(k)||!!(SKINS[k].rebirth&&meta.rebirths>=SKINS[k].rebirth);
+if(!SKINS[meta.skin]||!skinOwned(meta.skin))meta.skin='wizard';
+const skinCost=k=>[SKINS[k].gold?SKINS[k].gold+' gold':'',SKINS[k].echo?SKINS[k].echo+' echo'+(SKINS[k].echo>1?'es':''):''].filter(Boolean).join(' + ');
+meta.loadout=meta.loadout.filter(k=>SP[k]&&meta.owned.includes(k)).slice(0,slots());
+const saveMeta=()=>{sv('hd-meta2',meta);const g=$('gd');if(g)g.textContent=meta.bank};
+const cost=k=>Math.round(UPS[k].base*Math.pow(meta.ups[k]+1,1.5)/5)*5;
+
+// ---------- run state ----------
+let map=[],seen=[],rooms=[],enemies=[],items=[],P=null,floor=1,spells=fresh(),turn=0,steps=0,floorTurns=0,combo=0,lastKill=-9,runGold=0,kills=0,fKills=0,fTotal=1;
+let loadout=meta.loadout.slice();
+let state='MENU',active=null,tx=0,ty=0,fx=[],floats=[];
+const potCap=()=>3+meta.ups.satchel;
+
+function addGold(n,raw){if(!raw)n=Math.round(n*goldMul());meta.bank+=n;runGold+=n;saveMeta();return n}
+function log(t,c='#b9ae9a'){const l=$('log'),d=document.createElement('div');d.style.color=c;d.textContent='> '+t;l.appendChild(d);while(l.children.length>100)l.removeChild(l.firstChild);l.scrollTop=l.scrollHeight}
+
+function newRun(){
+ const u=meta.ups,hpB=2*meta.rebirths+3*meta.perks.hp;loadout=meta.loadout.slice();VR=7+u.lantern;
+ P={x:0,y:0,hp:25+4*u.hp+hpB,maxHp:25+4*u.hp+hpB,bAtk:5+u.atk+meta.perks.atk,bDef:2+u.def,atk:0,def:0,lvl:1,xp:0,next:10,pots:Array(Math.min(u.pack,potCap())).fill(12),eq:{weapon:null,armor:null},dead:false,shield:0,revives:u.revive,boons:{},pending:0,guard:0,haste:0};
+ recalc();P.hp=P.maxHp;
+ boonOpts=[];floor=1;spells=fresh();turn=0;steps=0;combo=0;lastKill=-9;runGold=0;kills=0;
+ $('log').innerHTML='';genFloor();state='PLAY';showOv();
+ log('You step into the Hollow. Find the stairs.','#d8a24a');ui();draw();saveRun();
+}
+function recalc(){P.atk=P.bAtk+(P.eq.weapon?P.eq.weapon.val:0);P.def=P.bDef+(P.eq.armor?P.eq.armor.val:0)}
+
+// ---------- save / load run ----------
+function saveRun(){if(!P||P.dead)return;sv('hd-run3',{map,seen:seen.map(r=>r.join('')),enemies:enemies.filter(e=>!e.dead),items,P,floor,spells,turn,steps,floorTurns,fKills,fTotal,runGold,kills,loadout,vr:VR})}
+function loadRun(){
+ const s=ld('hd-run3');if(!s)return false;
+ map=s.map;seen=s.seen.map(r=>r.split('').map(Number));enemies=s.enemies;items=s.items;P=s.P;floor=s.floor;
+ P.shield=P.shield||0;P.revives=P.revives||0;P.boons=P.boons||{};P.pending=P.pending||0;P.guard=0;P.haste=P.haste||0;
+ spells=Object.assign(fresh(),s.spells);turn=s.turn||0;steps=s.steps||0;floorTurns=s.floorTurns||0;fKills=s.fKills||0;fTotal=s.fTotal||1;
+ runGold=s.runGold||0;kills=s.kills||0;combo=0;lastKill=-9;loadout=(s.loadout||meta.loadout).filter(k=>SP[k]);VR=s.vr||7;
+ state='PLAY';showOv();log('Welcome back to the Hollow.','#d8a24a');updateCam();ui();draw();if(P.pending>0)openBoon();return true;
+}
+
+// ---------- generation ----------
+let cam={x:0,y:0};
+function updateCam(){cam.x=Math.max(0,Math.min(COLS-VW,P.x-(VW>>1)));cam.y=Math.max(0,Math.min(ROWS-VH,P.y-(VH>>1)))}
+function genFloor(){
+ map=Array.from({length:ROWS},()=>Array(COLS).fill(0));seen=Array.from({length:ROWS},()=>Array(COLS).fill(0));
+ rooms=[];enemies=[];items=[];
+ const max=10+Math.min(6,floor);
+ for(let i=0;i<max;i++){
+  const w=4+rnd(5),h=4+rnd(5),x=1+rnd(COLS-w-2),y=1+rnd(ROWS-h-2);
+  const r={x,y,w,h,cx:x+(w>>1),cy:y+(h>>1)};
+  if(rooms.some(q=>r.x-1<q.x+q.w&&r.x+r.w+1>q.x&&r.y-1<q.y+q.h&&r.y+r.h+1>q.y))continue;
+  for(let yy=y;yy<y+h;yy++)for(let xx=x;xx<x+w;xx++)map[yy][xx]=1;
+  if(rooms.length){const p=rooms[rooms.length-1];
+   if(Math.random()<.5){ch(p.cx,r.cx,p.cy);cvv(p.cy,r.cy,r.cx)}else{cvv(p.cy,r.cy,p.cx);ch(p.cx,r.cx,r.cy)}}
+  rooms.push(r);
+ }
+ P.x=rooms[0].cx;P.y=rooms[0].cy;
+ const e=rooms[rooms.length-1];
+ items.push({x:e.cx,y:e.cy,type:'stairs',name:'Stairs Down',g:'🪜',col:'#d9cfbd',val:0,desc:'Leads deeper. The bounty is paid only if you cleared at least half the floor.'});
+ floorTurns=0;fKills=0;spawnEnemies();spawnItems();updateCam();updateSeen();
+}
+function ch(a,b,y){for(let x=Math.min(a,b);x<=Math.max(a,b);x++)if(!map[y][x])map[y][x]=2}
+function cvv(a,b,x){for(let y=Math.min(a,b);y<=Math.max(a,b);y++)if(!map[y][x])map[y][x]=2}
+const rt=r=>({x:r.x+1+rnd(Math.max(1,r.w-2)),y:r.y+1+rnd(Math.max(1,r.h-2))});
+function pickType(){
+ const pool=['goblin','goblin'];
+ if(floor>=2)pool.push('bat','orc');
+ if(floor>=3)pool.push('archer','archer','orc');
+ if(floor>=5)pool.push('golem','golem');
+ if(floor>=7)pool.push('wraith','wraith');
+ return pool[rnd(pool.length)];
+}
+function mkEnemy(x,y,t,wander){
+ const f=floor,B={
+  goblin:{name:'Cave Goblin',g:'👺',hp:8+f*2,atk:3+f,def:Math.floor(f/4),desc:'Fast scavenger.'},
+  bat:{name:'Hollow Bat',g:'🦇',hp:5+f*2,atk:2+f,def:0,fast:1,desc:'Fragile, but moves twice per turn.'},
+  archer:{name:'Bone Archer',g:'🏹',hp:7+f*2,atk:4+f,def:0,ranged:1,desc:'Shoots along rows and columns within 5 tiles.'},
+  orc:{name:'Brute Orc',g:'👹',hp:14+f*3,atk:5+f,def:1+Math.floor(f/3),heavy:1,desc:'Winds up for a turn, then hits for 1.8x. Step away or Guard.'},
+  golem:{name:'Stone Golem',g:'🗿',hp:26+f*5,atk:4+f,def:3+Math.floor(f/2),desc:'Moves every other turn. Hard to scratch.',slow:1},
+  wraith:{name:'Wraith',g:'👻',hp:10+f*2,atk:8+Math.floor(f*1.5),def:Math.floor(f/5),desc:'Fragile, but hits hard.'},
+  boss:{name:'Elder Dragon',g:'🐉',hp:28+f*5,atk:7+f*2,def:2+(f>>1),heavy:1,desc:'Floor boss. Winds up heavy blows. Drops shards and a hoard.',boss:1}
+ },o=Object.assign({},B[t]);
+ if(!o.boss&&!wander&&f>=4&&Math.random()<.15){o.elite=1;o.name='Elite '+o.name;o.hp=Math.round(o.hp*1.5);o.atk=Math.round(o.atk*1.25);o.desc+=' Elite: tougher, richer drops.'}
+ return Object.assign(o,{x,y,maxHp:o.hp,dead:false,frozen:0,poison:0,pdmg:0,wander:wander?1:0,awake:wander?1:0});
+}
+function spawnEnemies(){
+ const n=Math.min(22,5+floor*2);let boss=floor%3===0;
+ for(let i=0;i<n;i++){
+  const p=rt(rooms[1+rnd(Math.max(1,rooms.length-1))]);
+  if(!map[p.y][p.x]||enemies.some(e=>e.x===p.x&&e.y===p.y))continue;
+  enemies.push(mkEnemy(p.x,p.y,boss?'boss':pickType()));boss=false;
+ }
+ fTotal=Math.max(1,enemies.filter(e=>!e.boss).length);
+}
+function spawnWanderer(){
+ for(let i=0;i<40;i++){
+  const x=rnd(COLS),y=rnd(ROWS);
+  if(!map[y][x]||vis(x,y)||dist({x,y},P)<9||enemies.some(e=>!e.dead&&e.x===x&&e.y===y))continue;
+  enemies.push(mkEnemy(x,y,floor>=7?'wraith':'goblin',true));log('Something stirs in the dark...','#c0503f');return;
+ }
+}
+function mkShard(x,y,k){const d=SP[k];return{x,y,type:'frag',spell:k,name:d.name+' Shard',g:d.g,col:d.col,val:0,desc:`Collect ${d.need} to gain one ${d.name} charge (max ${MAXC}).`}}
+const free=(x,y)=>!!(map[y]&&map[y][x])&&!(x===P.x&&y===P.y)&&!items.some(o=>o.x===x&&o.y===y)&&!enemies.some(o=>!o.dead&&o.x===x&&o.y===y);
+function pickFree(sk){for(let t=0;t<60;t++){const q=rt(rooms[(sk?1:0)+rnd(rooms.length-(sk?1:0))]);if(free(q.x,q.y))return q}return null}
+function dropPos(x,y){for(let r=0;r<=4;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){if(Math.max(Math.abs(dx),Math.abs(dy))!==r)continue;if(free(x+dx,y+dy))return{x:x+dx,y:y+dy}}return{x,y}}
+function spawnItems(){
+ const n=6+Math.floor(floor*1.2);
+ for(let i=0;i<n;i++){
+  const p=pickFree();if(!p)continue;
+  const r=Math.random();
+  if(r<.2){const h=10+floor*3;items.push({x:p.x,y:p.y,type:'potion',name:'Health Potion',g:'🧪',col:'#c0503f',val:h,desc:`Restores up to ${h} HP. Goes in your pack (H).`})}
+  else if(r<.42){const b=1+((floor+1)>>1)+rnd(2),nm=['Rusty Blade','Iron Sword','Runed Claymore','Soulreaver'][Math.min(3,(floor-1)>>1)];
+   items.push({x:p.x,y:p.y,type:'weapon',name:`${nm} +${b}`,g:'🗡️',col:'#b9c0c8',val:b,desc:`+${b} ATK. Equipped if better than your weapon, otherwise sold for ${b*3} gold.`})}
+  else if(r<.62){const b=1+(floor>>1)+rnd(2),nm=['Leather Jerkin','Chain Vest','Knight Plate','Dragonscale'][Math.min(3,(floor-1)>>1)];
+   items.push({x:p.x,y:p.y,type:'armor',name:`${nm} +${b}`,g:'🛡️',col:'#7f9fb5',val:b,desc:`+${b} DEF. Equipped if better than your armor, otherwise sold for ${b*3} gold.`})}
+  else{const g=8+floor*4+rnd(10);items.push({x:p.x,y:p.y,type:'gold',name:'Gold',g:'💰',col:'#d8a24a',val:g,desc:''})}
+ }
+ if(loadout.length){const n2=3+Math.min(2,floor>>2);
+  for(let i=0;i<n2;i++){const p=pickFree();if(p)items.push(mkShard(p.x,p.y,loadout[rnd(loadout.length)]))}}
+ if(floor>=2)for(let i=0,n3=1+(floor>>1);i<n3;i++){const p=pickFree(1);
+  if(p)items.push({x:p.x,y:p.y,type:'trap',name:'Spike Trap',g:'⚠️',col:'#c0503f',val:0,found:0,desc:'Hurts whoever steps here.'})}
+}
+function updateSeen(){
+ for(let y=Math.max(0,P.y-VR);y<=Math.min(ROWS-1,P.y+VR);y++)for(let x=Math.max(0,P.x-VR);x<=Math.min(COLS-1,P.x+VR);x++)
+  if(Math.hypot(x-P.x,y-P.y)<=VR)seen[y][x]=1;
+ items.forEach(i=>{if(i.type==='trap'&&!i.found&&Math.hypot(i.x-P.x,i.y-P.y)<=2)i.found=1});
+}
+const vis=(x,y)=>Math.hypot(x-P.x,y-P.y)<=VR;
+
+// ---------- combat ----------
+function gainXp(n){P.xp+=Math.round(n*xpMul());
+ while(P.xp>=P.next){P.xp-=P.next;P.lvl++;P.next=Math.floor(P.next*1.4);P.maxHp+=4;P.hp=Math.min(P.maxHp,P.hp+Math.round(P.maxHp*.4));P.bAtk+=1;if(P.lvl%2===0)P.bDef+=1;P.pending++;recalc();log(`LEVEL UP! Level ${P.lvl}. Healed 40% of your max HP. Pick a boon.`,'#d8a24a')}}
+function freeze(e,n){e.frozen=Math.max(e.frozen,e.boss?Math.ceil(n/2):n)}
+function dmgEnemy(e,d,src,crit){
+ if(e.dead)return;e.hp-=d;e.awake=1;fl(e.x,e.y,(crit?'*':'')+d,crit?'#ffd166':'#f2ead8');
+ if(e.hp<=0)kill(e);else log(`${src} ${e.name} for ${d} (${e.hp}/${e.maxHp}).`,'#8fb0c0');
+}
+function kill(e){
+ e.dead=true;e.hp=0;e.g='💀';kills++;
+ log(`The ${e.name} dies.`,'#86a65a');
+ const vh=2*(P.boons.vampire||0);if(vh&&P.hp<P.maxHp){P.hp=Math.min(P.maxHp,P.hp+vh);fl(P.x,P.y,'+'+vh,'#86a65a')}
+ if(e.wander)return;
+ fKills++;
+ combo=turn-lastKill<=3?combo+1:1;lastKill=turn;
+ gainXp(Math.max(3,e.maxHp>>1));
+ if(Math.random()<.6)addGold((3+floor*2+rnd(floor*2+3))*(e.elite?2:1));
+ if(combo>=2){const g=addGold(Math.min(combo,10)*2);log(`Combo x${combo}! +${g} gold.`,'#d8a24a')}
+ const drops=loadout.length?(e.boss?3:(Math.random()<.3+.04*meta.ups.luck+(e.elite?.2:0)?1:0)):0;
+ for(let i=0;i<drops;i++){const q=dropPos(e.x,e.y);items.push(mkShard(q.x,q.y,loadout[rnd(loadout.length)]))}
+ if(drops)log(`Shards drop from the ${e.name}.`,'#d8a24a');
+ if(e.boss){const g=addGold(40+floor*10);log(`The ${e.name}'s hoard: ${g} gold!`,'#d8a24a')}
+}
+function playerAttack(e){
+ const crit=Math.random()<.12+.02*meta.ups.crit+.1*(P.boons.precision||0);
+ let d=Math.max(Math.ceil(P.atk*.25),P.atk-e.def+rnd(3)-1);if(crit)d*=2;
+ dmgEnemy(e,d,crit?'CRIT! You strike':'You hit',crit);
+}
+function clear(a,b){const sx=Math.sign(b.x-a.x),sy=Math.sign(b.y-a.y);let x=a.x+sx,y=a.y+sy;
+ while(x!==b.x||y!==b.y){if(!map[y][x]||enemies.some(o=>!o.dead&&o.x===x&&o.y===y))return false;x+=sx;y+=sy}return true}
+function stepE(e){
+ const dx=P.x-e.x,dy=P.y-e.y,sx=Math.sign(dx),sy=Math.sign(dy);
+ const c=Math.abs(dx)>=Math.abs(dy)?[[sx,0],[0,sy]]:[[0,sy],[sx,0]];
+ for(const[a,b]of c){if(!a&&!b)continue;const x=e.x+a,y=e.y+b;
+  if(x>=0&&x<COLS&&y>=0&&y<ROWS&&map[y][x]&&!(x===P.x&&y===P.y)&&!enemies.some(o=>!o.dead&&o.x===x&&o.y===y)){e.x=x;e.y=y;return}}
+}
+const adj=e=>Math.abs(P.x-e.x)+Math.abs(P.y-e.y)===1;
+function enemyTurn(){
+ const aggro=8+Math.min(4,floor>>2);
+ for(const e of enemies){
+  if(e.dead||P.dead)continue;
+  if(e.poison>0){e.poison--;dmgEnemy(e,e.pdmg,'Venom burns');if(e.dead)continue}
+  if(e.frozen>0){e.frozen--;e.wind=0;continue}
+  if(!e.awake){if(Math.hypot(P.x-e.x,P.y-e.y)<=5)e.awake=1;else continue}
+  if(e.slow){e.tick=!e.tick;if(e.tick)continue}
+  if(e.wind&&!adj(e))e.wind=0;
+  const d=dist(e,P);if(d>aggro)continue;
+  if(adj(e)){
+   if(e.heavy){if(e.wind){e.wind=0;eHit(e,0,1.8)}else{e.wind=1;log(`${e.name} winds up for a heavy blow!`,'#d8a24a')}}
+   else eHit(e);
+   continue}
+  if(e.ranged&&d<=5&&(P.x===e.x||P.y===e.y)&&clear(e,P)){eHit(e,1);continue}
+  for(let i=0;i<(e.fast?2:1)&&!P.dead;i++){if(adj(e)){eHit(e);break}stepE(e)}
+ }
+}
+function hurt(d,txt){
+ if(P.shield>0){const a=Math.min(P.shield,d);P.shield-=a;d-=a;log(`Your ward absorbs ${a}.`,'#7a8fe0')}
+ if(d>0){P.hp-=d;fl(P.x,P.y,'-'+d,'#ff6b5a');log(txt(d),'#c0503f')}
+ if(P.hp<=0){
+  if(P.revives>0){P.revives--;P.hp=Math.ceil(P.maxHp*.4);log('Second Chance! You cling to life.','#d8a24a');enemies.forEach(o=>{if(!o.dead&&dist(o,P)<=2)freeze(o,2)})}
+  else{P.hp=0;die()}
+ }
+}
+function eHit(e,shot,mult){
+ let d=Math.max(Math.ceil(e.atk*.3),e.atk-P.def+rnd(3)-1);if(mult)d=Math.round(d*mult);
+ if(P.guard)d=Math.ceil(d/2);
+ hurt(d,x=>`${e.name} ${shot?'shoots you':mult?'smashes you':'hits you'} for ${x}${P.guard?' (guarded)':''}.`);
+ if(P.guard&&!shot&&!P.dead&&!e.dead){const c=Math.max(1,Math.ceil(P.atk*.5)-e.def);dmgEnemy(e,c,'You counter')}
+}
+function die(){
+ P.dead=true;state='OVER';try{localStorage.removeItem('hd-run3')}catch(e){}
+ $('o-stats').innerHTML=`Floor ${floor} &middot; ${kills} kills &middot; ${runGold} gold earned this run`;
+ $('o-best').textContent=`Deepest floor ever: ${meta.best}. Bank: ${meta.bank} gold.`;
+ showOv('ov-over');
+}
+function endTurn(){
+ turn++;floorTurns++;
+ if(floorTurns>=150&&floorTurns%30===0)spawnWanderer();
+ const hs=P.haste>0&&P.haste%2===0;if(P.haste>0)P.haste--;if(!hs)enemyTurn();P.guard=0;ui();draw();saveRun();
+ if(P.pending>0&&!P.dead)openBoon();
+}
+
+// ---------- movement & pickups ----------
+function collectHere(){
+ const here=items.filter(i=>i.x===P.x&&i.y===P.y);
+ for(const it of here){
+  if(it.type==='stairs'){descend();return'stairs'}
+  if(it.type==='potion'&&P.pots.length>=potCap()){
+   if(!it.warned){it.warned=1;log(`Pack full (${potCap()} potions). Drink one to make room.`,'#d8a24a')}
+   continue}
+  items=items.filter(i=>i!==it);
+  if(it.type==='trap'){hurt(Math.max(1,4+floor+rnd(3)-(P.def>>1)),d=>`Spike trap! You take ${d} damage.`);if(P.dead)return'dead'}
+  else if(it.type==='gold'){const g=addGold(it.val);log(`Picked up ${g} gold.`,'#d8a24a')}
+  else if(it.type==='potion'){P.pots.push(it.val);log(`Stowed a Health Potion (${P.pots.length}/${potCap()}). Press H to drink.`,'#86a65a')}
+  else if(it.type==='frag'){const s=spells[it.spell],d=SP[it.spell];
+   if(s.c>=MAXC){const g=addGold(5,1);log(`${d.name} is at ${MAXC} charges. Shard sold for ${g} gold.`)}
+   else if(++s.f>=d.need){s.f-=d.need;s.c++;log(`${d.name} charged! (x${s.c})`,d.col)}else log(`${d.name} shard ${s.f}/${d.need}.`)}
+  else{
+   const cur=P.eq[it.type];
+   if(!cur||it.val>cur.val){P.eq[it.type]=it;recalc();
+    if(cur){const g=addGold(cur.val*3,1);log(`Equipped ${it.name}. Sold ${cur.name} for ${g} gold.`,'#86a65a')}else log(`Equipped ${it.name}.`,'#86a65a')}
+   else{const g=addGold(it.val*3,1);log(`Sold ${it.name} (not an upgrade) for ${g} gold.`)}
+  }
+ }
+ return'ok';
+}
+function descend(){
+ const frac=Math.min(1,fKills/Math.max(1,Math.ceil(fTotal/2)));
+ floor++;
+ const g=addGold(Math.round(floor*8*frac*(1+.2*meta.ups.bounty)),1);
+ log(g?`Floor ${floor}. Descent bounty: ${g} gold.`:`Floor ${floor}. No bounty: clear at least half a floor to earn one.`,'#d8a24a');
+ if(floor>meta.best){meta.best=floor;saveMeta();
+  Object.values(SP).filter(d=>unl(d)===floor).forEach(d=>log(`SPELL AVAILABLE: ${d.name} (${price(d)} gold). Buy it from the Spell Loadout screen.`,'#e6d25a'))}
+ genFloor();ui();draw();saveRun();
+}
+function move(dx,dy){
+ if(state!=='PLAY'||P.dead)return;
+ const nx=P.x+dx,ny=P.y+dy;
+ if(nx<0||nx>=COLS||ny<0||ny>=ROWS||!map[ny][nx])return;
+ const e=enemies.find(o=>!o.dead&&o.x===nx&&o.y===ny);
+ if(e){playerAttack(e);endTurn();return}
+ P.x=nx;P.y=ny;updateCam();updateSeen();
+ steps++;if(steps%12===0&&P.hp<P.maxHp)P.hp++;
+ if(collectHere()==='stairs')return;
+ endTurn();
+}
+function quaff(){
+ if(state!=='PLAY'||P.dead||!P.pots.length)return;
+ if(P.hp>=P.maxHp){log('Already at full health.');return}
+ const h=Math.min(P.maxHp-P.hp,P.pots.shift());P.hp+=h;fl(P.x,P.y,'+'+h,'#86a65a');
+ log(`You drink a potion: +${h} HP.`,'#86a65a');endTurn();
+}
+
+function guard(){
+ if(state!=='PLAY'||P.dead)return;
+ P.guard=1;log('You brace behind your guard.','#6aa0b8');endTurn();
+}
+$('guard-row').onclick=guard;
+$('guard-row').onmousemove=e=>tip(e,'Guard [G]','Skip a turn. Damage this turn is halved and melee attackers take a counter-hit for half your ATK.');
+$('guard-row').onmouseleave=hideTip;
+
+// ---------- boons ----------
+const BOONS={
+ might:{g:'🗡️',name:'Might',desc:'+2 ATK.',fn:()=>{P.bAtk+=2}},
+ bulwark:{g:'🛡️',name:'Bulwark',desc:'+2 DEF.',fn:()=>{P.bDef+=2}},
+ vigor:{g:'❤️',name:'Vigor',desc:'+8 max HP and heal 8.',fn:()=>{P.maxHp+=8;P.hp=Math.min(P.maxHp,P.hp+8)}},
+ precision:{g:'🎯',name:'Precision',desc:'+10% crit chance.',fn:()=>{}},
+ arcana:{g:'✨',name:'Arcana',desc:'Your spells act as if you were 2 levels higher.',fn:()=>{}},
+ scavenger:{g:'💰',name:'Scavenger',desc:'+30% gold found this descent.',fn:()=>{}},
+ vampire:{g:'🩸',name:'Bloodthirst',desc:'Heal 2 HP on every kill.',fn:()=>{}},
+ surge:{g:'⚡',name:'Spell Surge',desc:'Gain 1 charge for each equipped spell now (max 3).',fn:()=>{loadout.forEach(k=>{spells[k].c=Math.min(MAXC,spells[k].c+1)})}}
+};
+const BT={might:n=>`Total: +${2*n} ATK`,bulwark:n=>`Total: +${2*n} DEF`,vigor:n=>`Total: +${8*n} max HP`,precision:n=>`Total: +${10*n}% crit chance`,arcana:n=>`Total: spells act ${2*n} levels higher`,scavenger:n=>`Total: +${30*n}% gold`,vampire:n=>`Total: heal ${2*n} HP per kill`,surge:n=>`Taken ${n} time${n>1?'s':''}`};
+let boonOpts=[];
+function openBoon(){
+ state='CHOICE';
+ if(!boonOpts.length)boonOpts=Object.keys(BOONS).sort(()=>Math.random()-.5).slice(0,3);
+ $('boon-sub').textContent=`Level ${P.lvl}. Pick one (keys 1-3).`+(P.pending>1?` ${P.pending} picks waiting.`:'');
+ const l=$('boon-list');l.innerHTML='';
+ boonOpts.forEach((k,i)=>{
+  const b=BOONS[k],n=P.boons[k]||0,c=document.createElement('div');c.className='card';c.style.width='min(560px,100%)';
+  c.innerHTML=`<span class="gl">${b.g}</span><div>${i+1}. ${b.name}${n?` <span class="dim">(you have ${n})</span>`:''}<br><span class="dim" style="font-size:18px">${b.desc}</span></div>`;
+  c.onclick=()=>pickBoon(k);l.appendChild(c);
+ });
+ showOv('ov-boon');
+}
+function pickBoon(k){
+ const b=BOONS[k];P.boons[k]=(P.boons[k]||0)+1;b.fn();recalc();P.pending--;boonOpts=[];
+ log(`Boon: ${b.name}. ${b.desc}`,'#e6d25a');
+ if(P.pending>0){openBoon();return}
+ state='PLAY';showOv();ui();draw();saveRun();
+}
+
+// ---------- spells ----------
+function selectSpell(k){
+ if(state!=='PLAY'&&state!=='TARGET')return;
+ const d=SP[k],s=spells[k];
+ if(s.c<=0){log(`${d.name}: no charges (${s.f}/${d.need} shards).`,'#d8a24a');return}
+ if(state==='TARGET'&&active===k){cancelT();return}
+ if(d.mode==='self'){
+  if(k==='mend'&&P.hp>=P.maxHp){log('Already at full health.');return}
+  if(k==='ward'&&P.shield>=d.pow(sl())){log('Your ward is already up.');return}
+  if(k==='haste'&&P.haste>0){log('You are already hasted.');return}
+  if(k==='shatter'&&!enemies.some(e=>!e.dead&&e.frozen>0&&dist(e,P)<=7)){log('No frozen enemies within 7 tiles.','#d8a24a');return}
+  if(state==='TARGET')cancelT();
+  cast(k);return}
+ active=k;state='TARGET';hideTip();
+ let best=null,bd=99;
+ enemies.forEach(e=>{if(!e.dead&&vis(e.x,e.y)){const q=dist(e,P);if(q<=d.range&&q<bd){bd=q;best=e}}});
+ if(best&&k!=='blink'){tx=best.x;ty=best.y}else{tx=P.x;ty=P.y}
+ $('tname').textContent=`${d.name} (x${s.c}): tap a tile to aim, tap again to cast`;$('tbar').classList.remove('hide');ui();draw();
+}
+function cancelT(){active=null;if(state==='TARGET')state='PLAY';$('tbar').classList.add('hide');ui();draw()}
+function moveT(dx,dy){
+ const d=SP[active],nx=Math.max(0,Math.min(COLS-1,tx+dx)),ny=Math.max(0,Math.min(ROWS-1,ty+dy));
+ if(Math.max(Math.abs(nx-P.x),Math.abs(ny-P.y))<=d.range){tx=nx;ty=ny;draw()}
+}
+function validT(x,y,k){
+ const d=SP[k];if(x<0||x>=COLS||y<0||y>=ROWS||!map[y][x]||!seen[y][x])return false;
+ if(Math.max(Math.abs(x-P.x),Math.abs(y-P.y))>d.range)return false;
+ const e=enemies.find(o=>!o.dead&&o.x===x&&o.y===y);
+ if(k==='blink')return !(x===P.x&&y===P.y)&&!e;
+ if(k==='chain'||k==='drain'||k==='smite'||k==='execute')return !!e&&vis(x,y);
+ return true;
+}
+function blast(cx,cy,tiles,fn){
+ for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+  const x=cx+dx,y=cy+dy;if(x<0||x>=COLS||y<0||y>=ROWS||!map[y][x])continue;
+  tiles.push({x,y});const e=enemies.find(o=>!o.dead&&o.x===x&&o.y===y);if(e)fn(e);
+ }
+}
+function cast(k){
+ const d=SP[k];
+ if(d.mode!=='self'&&!validT(tx,ty,k)){log(`Can't cast ${d.name} there.`,'#d8a24a');return}
+ spells[k].c--;const pw=d.pow(sl()),tiles=[];
+ if(k==='meteor'){blast(tx,ty,tiles,e=>dmgEnemy(e,pw,'Meteor hits'));log('You call down a meteor!',d.col)}
+ else if(k==='frost'){blast(tx,ty,tiles,e=>{freeze(e,d.freeze);dmgEnemy(e,pw,'Frost hits')});log('A wave of frost rolls out.',d.col)}
+ else if(k==='venom'){blast(tx,ty,tiles,e=>{e.awake=1;e.poison=4;e.pdmg=Math.max(1,Math.round(pw*(e.boss?.5:1)));fl(e.x,e.y,'poison','#7fbf3a')});log('A cloud of venom spreads.',d.col)}
+ else if(k==='blink'){tiles.push({x:P.x,y:P.y});P.x=tx;P.y=ty;updateCam();updateSeen();blast(P.x,P.y,tiles,e=>dmgEnemy(e,pw,'The shockwave hits'));log('You blink across the void.',d.col)}
+ else if(k==='chain'){
+  let cur=enemies.find(o=>!o.dead&&o.x===tx&&o.y===ty),dm=pw;const hit=new Set();
+  for(let j=0;j<4&&cur;j++){hit.add(cur);tiles.push({x:cur.x,y:cur.y});dmgEnemy(cur,Math.max(1,Math.round(dm)),'Lightning hits');dm*=.75;
+   const from=cur;cur=null;let bd=4;
+   enemies.forEach(o=>{if(!o.dead&&!hit.has(o)){const q=dist(o,from);if(q<bd){bd=q;cur=o}}});}
+  log('Lightning arcs between enemies.',d.col)}
+ else if(k==='drain'){
+  const e=enemies.find(o=>!o.dead&&o.x===tx&&o.y===ty);tiles.push({x:tx,y:ty});dmgEnemy(e,pw,'Soul Drain hits');
+  const h=Math.min(P.maxHp-P.hp,Math.ceil(pw/2));P.hp+=h;if(h)fl(P.x,P.y,'+'+h,'#b0405a');log(`You drain ${h} HP.`,d.col)}
+ else if(k==='mend'){const h=Math.min(P.maxHp-P.hp,pw);P.hp+=h;tiles.push({x:P.x,y:P.y});fl(P.x,P.y,'+'+h,'#86a65a');log(`Mend restores ${h} HP.`,d.col)}
+ else if(k==='ward'){P.shield=Math.max(P.shield||0,pw);tiles.push({x:P.x,y:P.y});log(`A ward forms (absorbs ${pw}).`,d.col)}
+ else if(k==='whirl'){for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;tiles.push({x:P.x+dx,y:P.y+dy});
+   const e=enemies.find(o=>!o.dead&&o.x===P.x+dx&&o.y===P.y+dy);if(e)dmgEnemy(e,pw,'Whirlwind hits')}log('You spin in a ring of steel.',d.col)}
+ else if(k==='quake'){enemies.forEach(e=>{if(!e.dead&&dist(e,P)<=5){tiles.push({x:e.x,y:e.y});dmgEnemy(e,pw,'The quake hits');if(!e.dead)freeze(e,1)}});log('The ground shakes.',d.col)}
+ else if(k==='stop'){enemies.forEach(e=>{if(!e.dead&&dist(e,P)<=8){freeze(e,pw);tiles.push({x:e.x,y:e.y})}});log('Time stops. Nothing moves.',d.col)}
+ else if(k==='smite'){const e=enemies.find(o=>!o.dead&&o.x===tx&&o.y===ty);tiles.push({x:tx,y:ty});dmgEnemy(e,pw,'Smite hits');log('A beam of light falls.',d.col)}
+ else if(k==='execute'){const e=enemies.find(o=>!o.dead&&o.x===tx&&o.y===ty);tiles.push({x:tx,y:ty});
+  if(e.hp<=e.maxHp*(e.boss?.2:.35)){dmgEnemy(e,e.hp,'Execute cuts down');log('Executed.',d.col)}else{dmgEnemy(e,pw,'Execute hits');log('Not weak enough to finish.',d.col)}}
+ else if(k==='haste'){P.haste=pw;tiles.push({x:P.x,y:P.y});log('Time speeds up around you.',d.col)}
+ else if(k==='shatter'){let n=0;enemies.forEach(e=>{if(!e.dead&&e.frozen>0&&dist(e,P)<=7){tiles.push({x:e.x,y:e.y});e.frozen=0;n++;dmgEnemy(e,pw,'Shatter hits')}});log(`Frozen enemies shatter (${n}).`,d.col)}
+ else if(k==='gravity'){
+  enemies.forEach(e=>{if(e.dead||dist(e,{x:tx,y:ty})>3)return;
+   for(let i=0;i<2;i++){const sx=Math.sign(tx-e.x),sy=Math.sign(ty-e.y);
+    const c=Math.abs(tx-e.x)>=Math.abs(ty-e.y)?[[sx,0],[0,sy]]:[[0,sy],[sx,0]];let moved=false;
+    for(const[a,b]of c){if(!a&&!b)continue;const x=e.x+a,y=e.y+b;
+     if(map[y]&&map[y][x]&&!(x===P.x&&y===P.y)&&!enemies.some(o=>!o.dead&&o!==e&&o.x===x&&o.y===y)){e.x=x;e.y=y;moved=true;break}}
+    if(!moved)break}
+   tiles.push({x:e.x,y:e.y});e.awake=1;dmgEnemy(e,pw,'Gravity crushes')});
+  tiles.push({x:tx,y:ty});log('The air folds inward.',d.col)}
+ addFx(tiles,d.col);
+ active=null;state='PLAY';$('tbar').classList.add('hide');
+ if(k==='blink'&&collectHere()==='stairs')return;
+ endTurn();
+}
+
+// ---------- effects ----------
+let running=false;
+function addFx(tiles,col){fx.push({tiles,col,until:performance.now()+400});kick()}
+function fl(x,y,text,col){floats.push({x,y,text,col,born:performance.now()});kick()}
+function kick(){if(!running){running=true;requestAnimationFrame(loop)}}
+function loop(now){fx=fx.filter(f=>f.until>now);floats=floats.filter(f=>now-f.born<700);draw();
+ if(fx.length||floats.length)requestAnimationFrame(loop);else running=false}
+
+// ---------- drawing ----------
+const EF='"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';
+function em(ch,x,y,size,alpha){ctx.save();ctx.globalAlpha=alpha==null?1:alpha;ctx.fillStyle='#fff';ctx.font=`${size}px ${EF}`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(ch,x,y+2);ctx.restore()}
+function draw(){
+ ctx.globalAlpha=1;ctx.fillStyle='#0b0907';ctx.fillRect(0,0,cv.width,cv.height);
+ if(!map.length||!P)return;
+ for(let vy=0;vy<VH;vy++)for(let vx=0;vx<VW;vx++){
+  const mx=cam.x+vx,my=cam.y+vy;if(!seen[my]||!seen[my][mx])continue;
+  const t=map[my][mx],sx=vx*T,sy=vy*T;
+  if(t===0){ctx.fillStyle='#3a3228';ctx.fillRect(sx,sy,T,T);
+   if(my+1<ROWS&&map[my+1][mx]){ctx.fillStyle='#51463a';ctx.fillRect(sx,sy+T-7,T,7)}}
+  else{ctx.fillStyle=t===1?'#2b251e':'#231e18';ctx.fillRect(sx,sy,T,T);
+   const h=((mx*73856093)^(my*19349663))>>>0;
+   if(h%4===0){ctx.fillStyle='rgba(255,255,255,.04)';ctx.fillRect(sx+(h>>3)%30+3,sy+(h>>7)%30+3,3,2)}
+   if(h%9===0){ctx.fillStyle='rgba(0,0,0,.18)';ctx.fillRect(sx+(h>>5)%28+4,sy+(h>>9)%28+4,6,2)}}
+  const d=Math.hypot(mx-P.x,my-P.y);
+  ctx.fillStyle=`rgba(11,9,7,${d<=VR?Math.max(0,(d-3)/9):.62})`;ctx.fillRect(sx,sy,T,T);
+ }
+ const sc=(x,y)=>({x:(x-cam.x)*T+T/2,y:(y-cam.y)*T+T/2});
+ const inV=(x,y)=>x>=cam.x&&x<cam.x+VW&&y>=cam.y&&y<cam.y+VH;
+ for(const e of enemies){if(!e.dead||!inV(e.x,e.y)||!vis(e.x,e.y))continue;const s=sc(e.x,e.y);em(e.g,s.x,s.y,26,.7)}
+ for(const it of items){if(!inV(it.x,it.y)||!seen[it.y][it.x]||(it.type==='trap'&&!it.found))continue;const s=sc(it.x,it.y),v=vis(it.x,it.y);
+  if(it.type==='stairs'){ctx.strokeStyle='#d9cfbd';ctx.lineWidth=2;ctx.strokeRect(s.x-16,s.y-16,32,32)}
+  if(it.type==='frag'){ctx.save();ctx.globalAlpha=v?.45:.2;ctx.fillStyle=it.col;ctx.beginPath();ctx.arc(s.x,s.y,17,0,7);ctx.fill();ctx.restore()}
+  em(it.g,s.x,s.y,it.type==='frag'?24:28,v?1:.45)}
+  for(const e of enemies){if(e.dead||!inV(e.x,e.y)||!vis(e.x,e.y))continue;const s=sc(e.x,e.y);
+  if(e.frozen>0){ctx.fillStyle='rgba(106,160,184,.35)';ctx.fillRect(s.x-18,s.y-18,36,36)}
+  if(e.poison>0){ctx.fillStyle='rgba(127,191,58,.25)';ctx.fillRect(s.x-18,s.y-18,36,36)}
+  if(e.elite){ctx.strokeStyle='#d8a24a';ctx.lineWidth=2;ctx.strokeRect(s.x-18,s.y-18,36,36)}
+  em(e.g,s.x,s.y,e.boss?38:30,e.awake||e.frozen>0?1:.6);
+  if(e.wind)em('❗',s.x+15,s.y-15,20);
+  if(e.hp<e.maxHp){const r=e.hp/e.maxHp;ctx.fillStyle='#000';ctx.fillRect(s.x-15,s.y-21,30,5);ctx.fillStyle=r>.5?'#86a65a':r>.25?'#d8a24a':'#c0503f';ctx.fillRect(s.x-14,s.y-20,28*r,3)}}
+ if(inV(P.x,P.y)){const s=sc(P.x,P.y);
+  if(!P.dead){ctx.save();ctx.fillStyle=`rgba(${SKINS[meta.skin].ring},.25)`;ctx.beginPath();ctx.arc(s.x,s.y,19,0,7);ctx.fill();
+   if(P.shield>0){ctx.strokeStyle='#7a8fe0';ctx.lineWidth=2;ctx.stroke()}ctx.restore()}
+  em(P.dead?'💀':SKINS[meta.skin].g,s.x,s.y,32)}
+ const now=performance.now();
+ fx.forEach(f=>f.tiles.forEach(t=>{if(inV(t.x,t.y)){ctx.save();ctx.globalAlpha=Math.max(0,(f.until-now)/400)*.6;ctx.fillStyle=f.col;ctx.fillRect((t.x-cam.x)*T,(t.y-cam.y)*T,T,T);ctx.restore()}}));
+ floats.forEach(f=>{if(!inV(f.x,f.y))return;const a=(now-f.born)/700,s=sc(f.x,f.y);
+  ctx.save();ctx.globalAlpha=Math.max(0,1-a);ctx.font='bold 26px VT323, monospace';ctx.textAlign='center';ctx.strokeStyle='#000';ctx.lineWidth=4;
+  ctx.strokeText(f.text,s.x,s.y-14-a*26);ctx.fillStyle=f.col;ctx.fillText(f.text,s.x,s.y-14-a*26);ctx.restore()});
+ if(state==='TARGET'&&active){
+  const d=SP[active],ok=validT(tx,ty,active);
+  for(let y=cam.y;y<cam.y+VH;y++)for(let x=cam.x;x<cam.x+VW;x++)
+   if(y<ROWS&&x<COLS&&map[y][x]&&Math.max(Math.abs(x-P.x),Math.abs(y-P.y))<=d.range){ctx.fillStyle='rgba(216,162,74,.07)';ctx.fillRect((x-cam.x)*T,(y-cam.y)*T,T,T)}
+  const r=d.mode==='aoe'||d.mode==='blink'?1:0;
+  for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){const x=tx+dx,y=ty+dy;if(!inV(x,y))continue;
+   ctx.fillStyle=!ok?'rgba(192,80,63,.35)':(d.mode==='blink'&&(dx||dy))?'rgba(154,127,208,.15)':d.col+'66';ctx.fillRect((x-cam.x)*T+1,(y-cam.y)*T+1,T-2,T-2)}
+  if(inV(tx,ty)){ctx.strokeStyle=ok?d.col:'#c0503f';ctx.lineWidth=3;ctx.strokeRect((tx-cam.x)*T+2,(ty-cam.y)*T+2,T-4,T-4)}
+ }
+}
+function fit(){
+ const b=$('stage'),s=Math.min(b.clientWidth/cv.width,b.clientHeight/cv.height);
+ cv.style.width=Math.floor(cv.width*s)+'px';cv.style.height=Math.floor(cv.height*s)+'px';
+}
+
+// ---------- UI ----------
+function ui(){
+ if(!P)return;
+ $('fl').textContent=floor;$('gd').textContent=meta.bank;
+ $('hp-t').textContent=`${P.hp}/${P.maxHp}`+(P.shield>0?` +${P.shield}`:'')+(P.haste>0?' 💨':'');
+ const pc=Math.max(0,P.hp/P.maxHp*100),b=$('hp-b');b.style.width=pc+'%';b.style.background=pc<=25?'#c0503f':pc<=50?'#d8a24a':'#86a65a';
+ $('lv').textContent=P.lvl;$('xp').textContent=`${P.xp}/${P.next}`;$('atk').textContent=P.atk;$('def').textContent=P.def;
+ $('eq-w').textContent=P.eq.weapon?P.eq.weapon.name:'none';$('eq-a').textContent=P.eq.armor?P.eq.armor.name:'none';
+ $('pots').textContent=`${P.pots.length}/${potCap()}`;
+ const bx=$('boons');bx.innerHTML=Object.entries(P.boons||{}).filter(([k,v])=>v).map(([k,v])=>`<span class="bn" data-k="${k}">${BOONS[k].g}${v>1?'x'+v:''}</span>`).join('');
+ bx.querySelectorAll('.bn').forEach(el=>{const k=el.dataset.k,b=BOONS[k],n=P.boons[k],show=e=>tip(e,b.name,`${b.desc}<br><span class="dim">${BT[k](n)}</span>`);
+  el.onmousemove=show;el.onclick=e=>{show(e);setTimeout(hideTip,2500)};el.onmouseleave=hideTip});
+ const nl=loadout.length;
+ $('hint').textContent=`Arrows/WASD move. Bump to attack. ${nl?(nl>1?`1-${nl} cast spells. `:'1 casts your spell. '):''}H drinks a potion. G guards. Space waits.`;
+ const box=$('slots');box.innerHTML='';
+ if(!nl){box.innerHTML=`<div class="dim" style="font-size:17px">No spells equipped. Reach floor ${Math.min(...Object.values(SP).map(unl))}, then buy one from Menu &gt; Spell Loadout.</div>`;return}
+ loadout.forEach((k,i)=>{
+  const d=SP[k],s=spells[k],el=document.createElement('div');
+  el.className='slot '+(state==='TARGET'&&active===k?'sel':s.c>0?'rdy':'no');
+  const pips=Array.from({length:d.need},(_,j)=>j<s.f?'\u25CF':'\u25CB').join('');
+  el.innerHTML=`<span class="dim">${i+1}</span><span>${d.g}</span><span>${d.name}</span><span class="c">x${s.c}</span><span class="p dim">${pips}</span>`;
+  el.onclick=()=>selectSpell(k);
+  el.onmousemove=e=>tip(e,d.name,d.desc(sl())+`<br><span class="dim">${d.need} shards per charge, max ${MAXC} charges.</span>`);el.onmouseleave=hideTip;
+  box.appendChild(el);
+ });
+}
+function tip(e,title,body){
+ const t=$('tt');t.innerHTML=`<b style="color:var(--amber);font-weight:400">${title}</b><br>${body}`;t.classList.remove('hide');
+ let l=e.clientX+14,tp=e.clientY+14;if(l+270>innerWidth)l=e.clientX-274;if(tp+100>innerHeight)tp=e.clientY-100;
+ t.style.left=Math.max(6,l)+'px';t.style.top=Math.max(6,tp)+'px';
+}
+function hideTip(){$('tt').classList.add('hide')}
+
+// ---------- overlays / menus ----------
+function showOv(id){document.querySelectorAll('.ov').forEach(o=>o.classList.add('hide'));if(id)$(id).classList.remove('hide');hideTip()}
+function openMenu(){
+ if(state==='PLAY'||state==='TARGET'){if(state==='TARGET')cancelT();saveRun()}
+ if(state!=='OVER')state='MENU';
+ const has=!!ld('hd-run3');$('b-cont').classList.toggle('hide',!has||(P&&P.dead));
+ $('m-stats').textContent=`Bank ${meta.bank} gold  |  Deepest floor ${meta.best}`+(meta.rebirths?`  |  Rebirths ${meta.rebirths}`:'');
+ showOv('ov-menu');
+}
+let loSel=null,loHov=null;
+const runLocked=()=>!!ld('hd-run3');
+function loStatus(k){const d=SP[k];if(meta.best<unl(d))return'locked';if(!meta.owned.includes(k))return'buy';return meta.loadout.includes(k)?'on':'owned'}
+function loInfo(){
+ const k=loHov||loSel,b=$('lo-info'),a=$('lo-act');
+ if(!k){b.innerHTML='<div class="dim">Hover or tap a spell to read what it does.</div>';a.classList.add('hide');return}
+ a.classList.remove('hide');
+ const d=SP[k],st=loStatus(k),lvl=P&&!P.dead?sl():1,lock=runLocked(),full=meta.loadout.length>=slots();
+ const tag={locked:'Locked',buy:'Not learned',owned:'Learned',on:'Equipped'}[st];
+ let why='',dis=false;
+ if(st==='locked'){a.textContent='Reach floor '+unl(d);dis=true;why=`Deepest floor so far: ${meta.best}.`}
+ else if(st==='buy'){a.textContent=`Buy for ${price(d)} gold`;dis=meta.bank<price(d);why=dis?`You need ${price(d)-meta.bank} more gold.`:''}
+ else if(st==='owned'){a.textContent='Equip';dis=lock||full;why=lock?'Finish or abandon your descent to change spells.':full?'Loadout full. Unequip a spell first.':''}
+ else{a.textContent='Unequip';dis=lock;why=lock?'Finish or abandon your descent to change spells.':''}
+ a.disabled=dis;
+ b.innerHTML=`<div class="lh"><span class="gl">${d.g}</span><div>${d.name}<br><span class="dim" style="font-size:18px">${tag}</span></div></div>
+ <div class="ld">${d.desc(lvl)}</div>
+ <div class="facts"><span>Unlocks</span><b>Floor ${unl(d)}</b><span>Price</span><b>${price(d)} gold</b><span>Shards</span><b>${d.need} per charge (max ${MAXC} charges)</b><span>Range</span><b>${d.range?d.range+' tiles':'Self'}</b></div>
+ <div class="dim sm">Shown for level ${lvl}; grows as you level.</div><div class="why">${why}</div>`;
+}
+function renderLo(){
+ const g=$('lo-grid');g.innerHTML='';$('lo-lock').classList.toggle('hide',!runLocked());
+ Object.entries(SP).forEach(([k,d])=>{
+  const st=loStatus(k),c=document.createElement('div');
+  c.className='card'+(st==='on'?' on':'')+(st==='locked'?' lock':'')+(loSel===k?' sel':'');
+  const sub={locked:'Reach floor '+unl(d),buy:'Buy for '+price(d)+' gold',owned:'Learned',on:'Equipped'}[st];
+  c.innerHTML=`<span class="gl">${d.g}</span><div>${d.name}<br><span class="dim" style="font-size:17px">${sub}</span></div>`;
+  c.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'){loHov=k;loInfo()}});
+  c.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'){loHov=null;loInfo()}});
+  c.onclick=()=>{loSel=k;renderLo()};
+  g.appendChild(c);
+ });
+ $('lo-count').textContent=`(${meta.loadout.length}/${slots()} equipped, bank ${meta.bank} gold)`;
+ loInfo();
+}
+$('lo-act').onclick=()=>{
+ const k=loHov||loSel;if(!k)return;const d=SP[k],st=loStatus(k),lock=runLocked();
+ if(st==='buy'&&meta.bank>=price(d)){meta.bank-=price(d);meta.owned.push(k);if(!lock&&meta.loadout.length<slots())meta.loadout.push(k)}
+ else if(st==='owned'&&!lock&&meta.loadout.length<slots())meta.loadout.push(k);
+ else if(st==='on'&&!lock)meta.loadout=meta.loadout.filter(x=>x!==k);
+ else return;
+ saveMeta();renderLo();if(P)ui();
+};
+
+// ---------- skins ----------
+function applySkin(){const l=$('lg-you');if(l)l.textContent=SKINS[meta.skin].g+' You';if(P&&map.length)draw()}
+let skSel=null,skHov=null;
+function skInfo(){
+ const k=skHov||skSel||meta.skin,sk=SKINS[k],own=skinOwned(k),on=meta.skin===k,a=$('sk-act');
+ let how,why='',dis=false;
+ if(own){how='Unlocked.';a.textContent=on?'Equipped':'Equip';dis=on}
+ else if(sk.rebirth){how=`Unlocks at Rebirth ${sk.rebirth}. You have ${meta.rebirths}.`;a.textContent=`Needs Rebirth ${sk.rebirth}`;dis=true;why='Be reborn to unlock this skin.'}
+ else{how=`Costs ${skinCost(k)}.`;a.textContent=`Buy: ${skinCost(k)}`;
+  const ng=Math.max(0,(sk.gold||0)-meta.bank),ne=Math.max(0,(sk.echo||0)-meta.echoes);dis=ng>0||ne>0;
+  why=dis?'You need '+[ng?ng+' more gold':'',ne?ne+' more echo'+(ne>1?'es':''):''].filter(Boolean).join(' and ')+'.':''}
+ a.disabled=dis;
+ $('sk-info').innerHTML=`<div class="lh"><span class="gl">${sk.g}</span><div>${sk.name}<br><span class="dim" style="font-size:18px">${on?'Equipped':own?'Owned':'Locked'}</span></div></div><div class="ld">${how}</div><div class="why">${why}</div>`;
+}
+function renderSk(){
+ const g=$('sk-grid');g.innerHTML='';let n=0;
+ Object.entries(SKINS).forEach(([k,sk])=>{
+  const own=skinOwned(k);if(own)n++;
+  const c=document.createElement('div');
+  c.className='card'+(meta.skin===k?' on':'')+(own?'':' lock')+(skSel===k?' sel':'');
+  const sub=meta.skin===k?'Equipped':own?'Owned':sk.rebirth?'Rebirth '+sk.rebirth:skinCost(k);
+  c.innerHTML=`<span class="gl">${sk.g}</span><div>${sk.name}<br><span class="dim" style="font-size:17px">${sub}</span></div>`;
+  c.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'){skHov=k;skInfo()}});
+  c.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'){skHov=null;skInfo()}});
+  c.onclick=()=>{skSel=k;renderSk()};
+  g.appendChild(c);
+ });
+ $('sk-count').textContent=`(${n}/${Object.keys(SKINS).length} unlocked, bank ${meta.bank} gold, ${meta.echoes} echoes)`;
+ skInfo();
+}
+$('sk-act').onclick=()=>{
+ const k=skHov||skSel||meta.skin,sk=SKINS[k];
+ if(skinOwned(k)){meta.skin=k}
+ else if(!sk.rebirth&&meta.bank>=(sk.gold||0)&&meta.echoes>=(sk.echo||0)){meta.bank-=sk.gold||0;meta.echoes-=sk.echo||0;meta.skinsOwned.push(k);meta.skin=k}
+ else return;
+ saveMeta();applySkin();renderSk();
+};
+$('b-sk').onclick=()=>{renderSk();showOv('ov-skin')};
+$('b-sk2').onclick=()=>{renderSk();showOv('ov-skin')};
+
+// ---------- rebirth ----------
+function renderRb(){
+ const g=rbGain(),ok=g>0;
+ $('rb-sum').innerHTML=`<div class="facts"><span>Rebirths</span><b>${meta.rebirths}</b><span>Permanent bonus</span><b>+${10*meta.rebirths}% gold and XP, +${2*meta.rebirths} starting HP</b><span>Echoes to spend</span><b>${meta.echoes}</b><span>Deepest floor</span><b>${meta.best}</b></div>
+ <div class="ld">${ok?`Be reborn now to gain <b style="color:var(--amber);font-weight:400">${g} echo${g>1?'es':''}</b> and one more rebirth bonus. <span class="dim">You lose your bank, Forge upgrades, learned spells and deepest-floor record, and any saved descent. You keep your echoes, perks and rebirth bonuses.</span>`:`Reach floor ${RB_MIN} to be reborn. Echoes gained = deepest floor minus 8. <span class="dim">A rebirth resets your bank, Forge upgrades, learned spells and deepest floor.</span>`}</div>`;
+ const bt=$('b-rebirth');bt.disabled=!ok;bt.textContent=ok?`Be Reborn (+${g} echo${g>1?'es':''})`:`Locked until floor ${RB_MIN}`;
+ $('rb-ech').textContent=`(${meta.echoes} to spend)`;
+ const l=$('rb-list');l.innerHTML='';
+ Object.entries(PERKS).forEach(([k,u])=>{
+  const lv=meta.perks[k],maxed=lv>=u.max,c=pcost(k),r=document.createElement('div');r.className='up';
+  r.innerHTML=`<div>${u.name} <span class="dim">Lv ${lv}/${u.max}</span><br><span class="dim" style="font-size:17px">${u.desc}</span></div>`;
+  const b=document.createElement('button');b.className='btn sm';b.textContent=maxed?'Max':`${c} echo${c>1?'es':''}`;b.disabled=maxed||meta.echoes<c;
+  b.onclick=()=>{meta.echoes-=c;meta.perks[k]++;saveMeta();renderRb()};
+  r.appendChild(b);l.appendChild(r);
+ });
+}
+$('b-rebirth').onclick=()=>{
+ const g=rbGain();if(g<=0)return;
+ if(!confirm(`Be reborn?\n\nYou gain ${g} echoes and a permanent +10% gold and XP.\nYou lose your bank, Forge upgrades, learned spells, deepest floor and any saved descent.`))return;
+ meta.echoes+=g;meta.rebirths++;meta.bank=150*meta.perks.gift;meta.best=1;
+ meta.ups=Object.fromEntries(Object.keys(UPS).map(k=>[k,0]));meta.owned=[];meta.loadout=[];loSel=null;loHov=null;
+ try{localStorage.removeItem('hd-run3')}catch(e){}
+ P=null;map=[];enemies=[];items=[];loadout=[];state='MENU';saveMeta();renderRb();
+};
+$('b-rb').onclick=()=>{renderRb();showOv('ov-rb')};
+$('b-rb2').onclick=()=>{renderRb();showOv('ov-rb')};
+function renderFg(){
+ $('fg-bank').textContent=meta.bank;const l=$('fg-list');l.innerHTML='';
+ Object.entries(UPS).forEach(([k,u])=>{
+  const lv=meta.ups[k],maxed=lv>=u.max,c=maxed?0:cost(k),r=document.createElement('div');r.className='up';
+  r.innerHTML=`<div>${u.name} <span class="dim">Lv ${lv}/${u.max}</span><br><span class="dim" style="font-size:17px">${u.desc}</span></div>`;
+  const b=document.createElement('button');b.className='btn sm';b.textContent=maxed?'Max':`Buy ${c}`;b.disabled=maxed||meta.bank<c;
+  b.onclick=()=>{if(meta.bank>=c&&!maxed){meta.bank-=c;meta.ups[k]++;saveMeta();renderFg();if(P)ui()}};
+  r.appendChild(b);l.appendChild(r);
+ });
+}
+document.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>{state==='OVER'||P&&P.dead?(showOv('ov-over')):openMenu()});
+$('b-cont').onclick=()=>{if(!P||P.dead||!map.length){if(!loadRun())newRun()}else{state='PLAY';showOv();ui();draw();if(P.pending>0)openBoon()}};
+$('b-new').onclick=()=>{if(ld('hd-run3')&&!confirm('Abandon your saved run and start over?'))return;newRun()};
+$('b-lo').onclick=()=>{renderLo();showOv('ov-lo')};
+$('b-fg').onclick=()=>{renderFg();showOv('ov-fg')};
+$('b-how').onclick=()=>showOv('ov-how');
+$('b-again').onclick=newRun;
+$('b-lo2').onclick=()=>{renderLo();showOv('ov-lo')};
+$('b-fg2').onclick=()=>{renderFg();showOv('ov-fg')};
+$('b-menu').onclick=openMenu;
+$('b-cancel').onclick=cancelT;
+$('pot-row').onclick=quaff;
+
+// ---------- input ----------
+const DIRS={ArrowUp:[0,-1],w:[0,-1],W:[0,-1],ArrowDown:[0,1],s:[0,1],S:[0,1],ArrowLeft:[-1,0],a:[-1,0],A:[-1,0],ArrowRight:[1,0],d:[1,0],D:[1,0]};
+addEventListener('keydown',e=>{
+ const n=parseInt(e.key);
+ if(state==='CHOICE'){if(n>=1&&n<=boonOpts.length){e.preventDefault();pickBoon(boonOpts[n-1])}return}
+ if(state==='TARGET'){
+  if(DIRS[e.key]){e.preventDefault();moveT(...DIRS[e.key])}
+  else if(e.key==='Enter'||e.key===' '){e.preventDefault();cast(active)}
+  else if(e.key==='Escape'){e.preventDefault();cancelT()}
+  else if(n>=1&&n<=loadout.length){e.preventDefault();selectSpell(loadout[n-1])}
+  return;
+ }
+ if(state!=='PLAY')return;
+ if(n>=1&&n<=loadout.length){e.preventDefault();selectSpell(loadout[n-1])}
+ else if(e.key==='h'||e.key==='H'){e.preventDefault();quaff()}
+ else if(e.key==='g'||e.key==='G'){e.preventDefault();guard()}
+ else if(DIRS[e.key]){e.preventDefault();move(...DIRS[e.key])}
+ else if(e.key==='.'||e.key===' '){e.preventDefault();endTurn()}
+});
+function tileAt(e){const r=cv.getBoundingClientRect();
+ return{x:Math.floor((e.clientX-r.left)*(cv.width/r.width)/T)+cam.x,y:Math.floor((e.clientY-r.top)*(cv.height/r.height)/T)+cam.y}}
+cv.addEventListener('mousemove',e=>{
+ const t=tileAt(e);
+ if(state==='TARGET'){if(t.x>=0&&t.x<COLS&&t.y>=0&&t.y<ROWS){tx=t.x;ty=t.y;draw()}return}
+ if(state!=='PLAY'||!P){hideTip();return}
+ const en=enemies.find(o=>!o.dead&&o.x===t.x&&o.y===t.y&&vis(o.x,o.y));
+ if(en){tip(e,en.name,`HP ${en.hp}/${en.maxHp}, ATK ${en.atk}, DEF ${en.def}${en.frozen?' (frozen)':''}${en.awake?'':' (asleep)'}<br>${en.desc}`);return}
+ const it=items.find(o=>o.x===t.x&&o.y===t.y&&seen[o.y]&&seen[o.y][o.x]&&(o.type!=='trap'||o.found));
+ if(it){tip(e,it.name,it.type==='gold'?`${Math.round(it.val*goldMul())} gold.`:it.desc);return}
+ hideTip();
+});
+cv.addEventListener('mouseleave',hideTip);
+cv.addEventListener('click',e=>{
+ if(state!=='TARGET')return;
+ const t=tileAt(e);if(t.x<0||t.x>=COLS||t.y<0||t.y>=ROWS)return;
+ if(t.x===tx&&t.y===ty)cast(active);else{tx=t.x;ty=t.y;draw()} // touch: tap once to aim, again to cast
+});
+const pad=(id,dx,dy)=>$(id).onclick=()=>state==='TARGET'?moveT(dx,dy):move(dx,dy);
+pad('p-u',0,-1);pad('p-d',0,1);pad('p-l',-1,0);pad('p-r',1,0);
+$('p-w').onclick=()=>{if(state==='TARGET')cast(active);else if(state==='PLAY')endTurn()};
+
+addEventListener('resize',()=>{fit();draw()});
+$('gd').textContent=meta.bank;applySkin();fit();openMenu();
+if(document.fonts)document.fonts.ready.then(()=>{fit();draw()});
+</script>
+</body>
+</html>
